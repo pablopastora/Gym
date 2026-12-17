@@ -23,6 +23,12 @@ export default function Ajustes() {
           onPress={() => router.push('/ajustes/entrenamiento')}
         />
         <ListRow
+          icon="timer-outline"
+          title="Temporizador de descanso"
+          subtitle="Permisos, batería y prueba del aviso"
+          onPress={() => router.push('/ajustes/descanso')}
+        />
+        <ListRow
           icon="food-apple-outline"
           title="Nutrición y gasto"
           subtitle="Actividad diaria, ritmo, objetivo calórico y macros"

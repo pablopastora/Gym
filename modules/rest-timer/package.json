@@ -1,0 +1,7 @@
+{
+  "name": "rest-timer",
+  "version": "1.0.0",
+  "description": "Temporizador de descanso nativo (Android): notificación fija con cuenta atrás, acciones y alarma exacta.",
+  "main": "index.ts",
+  "private": true
+}

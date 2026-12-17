@@ -11,11 +11,13 @@ import { useRestTimer } from '@/stores/restTimer';
 export function RestTimerWatcher() {
   const rest = useRestTimer((s) => s.rest);
   const finish = useRestTimer((s) => s.finish);
+  const native = useRestTimer((s) => s.native);
 
   useEffect(() => {
     if (!rest) return;
     const fire = () => {
-      if (AppState.currentState === 'active') {
+      // En el APK avisa la alarma nativa (sonido + vibración); aquí solo en Expo Go.
+      if (!native && AppState.currentState === 'active') {
         Vibration.vibrate([0, 400, 200, 400, 200, 400]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       }
@@ -35,7 +37,7 @@ export function RestTimerWatcher() {
       clearTimeout(t);
       sub.remove();
     };
-  }, [rest, finish]);
+  }, [rest, finish, native]);
 
   return null;
 }

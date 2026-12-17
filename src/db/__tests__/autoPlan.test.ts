@@ -19,7 +19,7 @@ async function setup(over: Partial<typeof profile.$inferInsert> = {}) {
   await runSeed(db);
   // Mesociclo empezado el lunes 2 nov → 9-15 nov es la semana 2.
   await db.update(profile).set({ mesoStart: '2026-11-02', ...over });
-  const days = await db.select().from(routineDay).orderBy(asc(routineDay.sortOrder));
+  const days = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).orderBy(asc(routineDay.sortOrder));
   const p = async () => (await db.select().from(profile))[0];
   const finishAll = async (id: number, values: Record<string, [number, number, number?]> = {}) => {
     const w = await workoutDetailQuery(db, id);

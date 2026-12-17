@@ -1,6 +1,7 @@
 import { count, eq } from 'drizzle-orm';
 
 import { CURATED } from '@/data/curated';
+import { SESSION_LIBRARY } from '@/data/sessionLibrary';
 import { DEFAULT_ROUTINE } from '@/data/defaultRoutine';
 import { buildExerciseLibrary } from '@/data/library';
 import { exercise, profile, routine, routineDay, routineExercise } from '@/db/schema';
@@ -37,7 +38,7 @@ describe('datos iniciales', () => {
     const [{ n: nEx }] = await db.select({ n: count() }).from(exercise);
     expect(nEx).toBe(buildExerciseLibrary().length);
 
-    const routines = await db.select().from(routine);
+    const routines = await db.select().from(routine).where(eq(routine.isLibrary, false));
     expect(routines).toHaveLength(1);
     expect(routines[0].isActive).toBe(true);
 
@@ -46,7 +47,14 @@ describe('datos iniciales', () => {
     expect(days.filter((d) => d.isOptional)).toHaveLength(1);
 
     const [{ n: nRe }] = await db.select({ n: count() }).from(routineExercise);
-    expect(nRe).toBe(DEFAULT_ROUTINE.reduce((s, d) => s + d.exercises.length, 0));
+    // Rutina por defecto + biblioteca de sesiones (todas las variantes, con ejercicios existentes).
+    expect(nRe).toBe(DEFAULT_ROUTINE.reduce((s, d) => s + d.exercises.length, 0) + SESSION_LIBRARY.reduce((s, d) => s + d.exercises.length, 0));
+    const [lib] = await db.select().from(routine).where(eq(routine.isLibrary, true));
+    expect(lib.isActive).toBe(false);
+    const libDays = await db.select().from(routineDay).where(eq(routineDay.routineId, lib.id));
+    expect(libDays).toHaveLength(24);
+    expect(new Set(libDays.map((d) => d.category)).size).toBe(8);
+    expect(libDays.map((d) => d.name)).toContain('Pecho + tríceps A');
   });
 
   it('las fichas curadas quedan en español y los JSON se leen como arrays', async () => {

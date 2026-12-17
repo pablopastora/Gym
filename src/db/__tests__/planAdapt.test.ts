@@ -15,7 +15,7 @@ const at = (date: string, hour = 18) => {
 async function setup() {
   const { db } = createTestDb();
   await runSeed(db);
-  const days = await db.select().from(routineDay).orderBy(asc(routineDay.sortOrder));
+  const days = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).orderBy(asc(routineDay.sortOrder));
   const p = async () => (await db.select().from(profile))[0];
   /** Entreno del día de rutina `n` (1-based) en `date`; completa todas sus series con sus valores o 20 × 12. */
   const train = async (n: number, date: string, hour = 18, values?: Record<string, [number, number]>) => {

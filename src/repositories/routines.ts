@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, max } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, max } from 'drizzle-orm';
 
 import { exercise, profile, routine, routineDay, routineExercise, workout, type RoutineExercise } from '@/db/schema';
 import { recommendedScheme, resolveRole } from '@/domain/setPlan';
@@ -44,6 +44,17 @@ export async function getLastWorkoutDayId(db: AppDb): Promise<number | null> {
   return rows[0]?.dayId ?? null;
 }
 
+/** Días de esa rutina hechos (terminados), en orden cronológico. */
+export async function routineHistory(db: AppDb, dayIds: number[]): Promise<number[]> {
+  if (!dayIds.length) return [];
+  const rows = await db
+    .select({ dayId: workout.routineDayId })
+    .from(workout)
+    .where(and(isNotNull(workout.endedAt), inArray(workout.routineDayId, dayIds)))
+    .orderBy(asc(workout.startedAt));
+  return rows.map((r) => r.dayId!);
+}
+
 // ───────────── Edición de rutinas ─────────────
 
 export async function createRoutine(db: AppDb, name: string) {
@@ -69,7 +80,7 @@ export async function deleteRoutine(db: AppDb, id: number) {
   const [r] = await db.select().from(routine).where(eq(routine.id, id));
   await db.delete(routine).where(eq(routine.id, id));
   if (r?.isActive) {
-    const [first] = await db.select({ id: routine.id }).from(routine).orderBy(asc(routine.sortOrder)).limit(1);
+    const [first] = await db.select({ id: routine.id }).from(routine).where(eq(routine.isLibrary, false)).orderBy(asc(routine.sortOrder)).limit(1);
     if (first) await setActiveRoutine(db, first.id);
   }
 }

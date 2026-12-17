@@ -3,9 +3,10 @@ import { and, asc, gte, isNotNull, lte } from 'drizzle-orm';
 import { dayOverride, profile, workout } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { addDays, startOfWeek } from '@/domain/dates';
+import { routineQueue } from '@/domain/sessionPicker';
 import { buildWeekPlan, resolveTrainingWeekdays, type DoneWorkout } from '@/domain/weekPlan';
 
-import { getActiveRoutineId, getLastWorkoutDayId, routineWithDaysQuery, type RoutineWithDays } from './routines';
+import { getActiveRoutineId, getLastWorkoutDayId, routineHistory, routineWithDaysQuery, type RoutineWithDays } from './routines';
 
 export type PlanRoutineDay = RoutineWithDays['days'][number];
 
@@ -34,6 +35,7 @@ export async function getWeekPlan(db: AppDb, today: string) {
     routineDays: routine?.days ?? [],
     daysPerWeek: weekdays.length,
     lastDoneDayId: await getLastWorkoutDayId(db),
+    queue: routineQueue(routine?.days ?? [], await routineHistory(db, routine?.days.map((d) => d.id) ?? []), weekdays.length),
     doneByDate,
   });
   return { plan, routine, profile: p ?? null, weekdays, hasOverrides: ovRows.length > 0 };

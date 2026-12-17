@@ -65,8 +65,11 @@ export function PlanDayCard({
   onStart,
   onAdvance,
   onMove,
+  onChange,
 }: {
   entry: PlanDay<PlanRoutineDay>;
+  /** Elegir otra sesión en lugar de la que toca. */
+  onChange?: () => void;
   profile: Profile;
   onStart?: () => void;
   onAdvance?: () => void;
@@ -137,6 +140,9 @@ export function PlanDayCard({
           <Row gap={space.sm}>
             {!entry.isToday && onAdvance ? (
               <BigButton title="Adelantar" icon="fast-forward" kind="ghost" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={onAdvance} />
+            ) : null}
+            {isTodayPending && onChange ? (
+              <BigButton title="Cambiar" icon="swap-horizontal" kind="ghost" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={onChange} />
             ) : null}
             {onMove ? <BigButton title="Mover" icon="calendar-arrow-right" kind="ghost" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={onMove} /> : null}
           </Row>

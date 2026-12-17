@@ -52,6 +52,7 @@ export default function Inicio() {
   const lastToday = doneToday?.at(-1);
   const anotherActions: SheetAction[] = [
     ...(plan?.nextSessionNow ? [{ label: `Siguiente sesión: ${plan.nextSessionNow.name}`, icon: 'play' as const, onPress: () => start(plan.nextSessionNow!.id) }] : []),
+    { label: 'Elegir otra sesión…', icon: 'swap-horizontal' as const, onPress: () => router.push('/sesion/elegir') },
     { label: 'Entreno libre', icon: 'plus' as const, onPress: () => start('libre') },
   ];
 
@@ -118,7 +119,10 @@ export default function Inicio() {
           ) : null}
           <SessionPreview day={todayEntry.session} profile={profile} />
           <BigButton title="Empezar entrenamiento" icon="play" onPress={() => start(todayEntry.session!.id)} />
-          <BigButton title="Hoy no puedo · mover" icon="calendar-arrow-right" kind="ghost" onPress={() => setMoveFrom(todayIso)} />
+          <Row gap={space.sm}>
+            <BigButton title="Cambiar" icon="swap-horizontal" kind="secondary" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => router.push('/sesion/elegir')} />
+            <BigButton title="Mover" icon="calendar-arrow-right" kind="ghost" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => setMoveFrom(todayIso)} />
+          </Row>
         </Card>
       ) : (
         <Card>
@@ -129,6 +133,7 @@ export default function Inicio() {
           <Txt variant="small" color={colors.textDim}>
             Recuperar también es entrenar. Si quieres, puedes adelantar la siguiente sesión.
           </Txt>
+          <BigButton title="Elegir una sesión" icon="swap-horizontal" kind="ghost" onPress={() => router.push('/sesion/elegir')} />
         </Card>
       )}
 

@@ -164,6 +164,8 @@ export const routine = sqliteTable('routine', {
   notes: text('notes'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** Biblioteca de sesiones (variantes A/B/C): no se activa, se usa desde «Cambiar». */
+  isLibrary: integer('is_library', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -180,6 +182,8 @@ export const routineDay = sqliteTable(
     /** Sugerencia de cardio para ese día (texto libre). */
     cardioNote: text('cardio_note'),
     notes: text('notes'),
+    /** Tipo de sesión (pecho_triceps, pierna, full_body…) para filtrar. */
+    category: text('category'),
   },
   (t) => [index('routine_day_routine_idx').on(t.routineId)],
 );

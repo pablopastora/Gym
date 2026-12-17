@@ -59,7 +59,7 @@ describe('ejercicios propios', () => {
     await runSeed(db);
     const [p] = await db.select().from(profile);
     const id = await createCustomExercise(db, base);
-    const [day] = await db.select().from(routineDay).limit(1);
+    const [day] = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).limit(1);
     const reId = await addRoutineExercise(db, day.id, id);
     expect(await exerciseUsage(db, id)).toEqual({ routines: 1, workouts: 0 });
     expect(await deleteCustomExercise(db, id)).toBe(false);

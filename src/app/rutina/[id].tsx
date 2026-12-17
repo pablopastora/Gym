@@ -39,7 +39,7 @@ export default function RutinaEditor() {
   if (!r) return null;
 
   const routineActions: SheetAction[] = [
-    ...(!r.isActive ? [{ label: 'Usar como rutina activa', icon: 'check-circle-outline' as const, onPress: () => setActiveRoutine(db, r.id) }] : []),
+    ...(!r.isActive && !r.isLibrary ? [{ label: 'Usar como rutina activa', icon: 'check-circle-outline' as const, onPress: () => setActiveRoutine(db, r.id) }] : []),
     {
       label: 'Duplicar rutina',
       icon: 'content-copy',
@@ -87,6 +87,8 @@ export default function RutinaEditor() {
         <Txt variant="label" color={colors.accentText}>
           Rutina activa
         </Txt>
+      ) : r.isLibrary ? (
+        <Banner kind="info">Biblioteca de sesiones: no se activa como rutina. Empieza cualquiera desde «Cambiar» o duplícala en tu rutina.</Banner>
       ) : (
         <BigButton title="Usar como rutina activa" kind="secondary" icon="check-circle-outline" onPress={() => setActiveRoutine(db, r.id)} />
       )}

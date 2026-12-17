@@ -71,6 +71,13 @@
       "when": 1794155008251,
       "tag": "0009_preferencias_comida",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797501979289,
+      "tag": "0010_biblioteca_sesiones",
+      "breakpoints": true
     }
   ]
 }

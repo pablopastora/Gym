@@ -41,6 +41,7 @@ export default function Entrenar() {
 
   const anotherActions: SheetAction[] = [
     ...(plan?.nextSessionNow ? [{ label: `Siguiente sesión: ${plan.nextSessionNow.name}`, icon: 'play' as const, onPress: () => start(plan.nextSessionNow!.id) }] : []),
+    { label: 'Elegir otra sesión…', icon: 'swap-horizontal' as const, onPress: () => router.push('/sesion/elegir') },
     { label: 'Entreno libre', icon: 'plus' as const, onPress: () => start('libre') },
   ];
 
@@ -66,6 +67,7 @@ export default function Entrenar() {
               entry={d}
               profile={profile}
               onStart={active ? undefined : () => d.session && start(d.session.id)}
+              onChange={active ? undefined : () => router.push('/sesion/elegir')}
               onAdvance={active || !d.session ? undefined : () => advance(d.session!.id, d.session!.name, d.label)}
               onMove={d.session && (d.status === 'pendiente' || d.status === 'programado') ? () => setMoveFrom(d.date) : undefined}
             />

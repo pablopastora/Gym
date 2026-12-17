@@ -91,8 +91,10 @@ export function buildWeekPlan<D extends DayRef>(input: {
   trainingWeekdays: number[];
   routineDays: D[];
   daysPerWeek: number;
-  /** Día de rutina del último entreno terminado (cualquier fecha). */
+  /** Día de rutina del último entreno terminado (cualquier fecha). Se usa si no hay `queue`. */
   lastDoneDayId: number | null;
+  /** Cola de próximas sesiones (pendientes primero); ver `routineQueue`. */
+  queue?: D[];
   doneByDate: Map<string, DoneWorkout[]>;
   /** Cambios puntuales: fecha → día de entreno (true) o de descanso (false). */
   overrides?: Map<string, boolean>;
@@ -102,10 +104,12 @@ export function buildWeekPlan<D extends DayRef>(input: {
   const start = startOfWeek(today);
   const end = addDays(start, 6) > addDays(today, 1) ? addDays(start, 6) : addDays(today, 1);
 
-  let cursor = routineDays.length ? nextRoutineDay(routineDays, input.lastDoneDayId, daysPerWeek) : null;
+  let qi = 0;
+  let cursor = input.queue ? (input.queue[0] ?? null) : routineDays.length ? nextRoutineDay(routineDays, input.lastDoneDayId, daysPerWeek) : null;
   const nextSessionNow = cursor;
   const advance = () => {
-    if (cursor) cursor = nextRoutineDay(routineDays, cursor.id, daysPerWeek);
+    if (input.queue) cursor = input.queue[++qi] ?? null;
+    else if (cursor) cursor = nextRoutineDay(routineDays, cursor.id, daysPerWeek);
   };
 
   const days: PlanDay<D>[] = [];

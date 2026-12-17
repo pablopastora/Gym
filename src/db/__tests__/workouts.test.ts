@@ -33,7 +33,7 @@ async function setup() {
   // Estos tests cubren el modo manual (calentamientos según la rutina).
   await db.update(profile).set({ autoSetPlan: false });
   const [p] = await db.select().from(profile);
-  const [day1] = await db.select().from(routineDay).orderBy(asc(routineDay.sortOrder)).limit(1);
+  const [day1] = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).orderBy(asc(routineDay.sortOrder)).limit(1);
   return { db, p, day1 };
 }
 

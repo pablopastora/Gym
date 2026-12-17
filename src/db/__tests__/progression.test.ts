@@ -14,7 +14,7 @@ async function setup() {
   await runSeed(db);
   await db.update(profile).set({ autoSetPlan: false }); // modo manual
 
-  const [day1] = await db.select().from(routineDay).orderBy(asc(routineDay.sortOrder)).limit(1);
+  const [day1] = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).orderBy(asc(routineDay.sortOrder)).limit(1);
   const getProfile = async () => (await db.select().from(profile))[0];
   return { db, day1, getProfile };
 }

@@ -1,4 +1,4 @@
-import { count } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 
 import { exercise, profile, routine, routineDay, workout } from '@/db/schema';
 import { runSeed } from '@/db/seed';
@@ -15,7 +15,7 @@ async function populated() {
   await runSeed(db);
   await db.update(profile).set({ autoSetPlan: false }); // modo manual (índices de series fijos)
   const [p] = await db.select().from(profile);
-  const [day] = await db.select().from(routineDay).limit(1);
+  const [day] = await db.select().from(routineDay).where(eq(routineDay.routineId, 1)).limit(1);
   const w = await startWorkoutFromDay(db, day.id, p, Date.UTC(2026, 10, 2, 18));
   const d = await workoutDetailQuery(db, w);
   await completeSet(db, d!.exercises[0].sets[2].id, { weightKg: 80, reps: 8, rir: 2 });

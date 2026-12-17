@@ -1,7 +1,8 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, max, sql } from 'drizzle-orm';
 
 import { DEFAULT_ROUTINE, DEFAULT_ROUTINE_NAME } from '@/data/defaultRoutine';
 import { buildExerciseLibrary } from '@/data/library';
+import { LIBRARY_ROUTINE_NAME, librarySessionName, SESSION_LIBRARY, SESSION_LIBRARY_VERSION } from '@/data/sessionLibrary';
 
 import { seedBaseFoods } from '@/repositories/foods';
 import { backfillKcal } from '@/repositories/kcal';
@@ -95,6 +96,43 @@ export async function seedDefaultRoutine(db: AppDb): Promise<number> {
   return r.id;
 }
 
+/**
+ * Carga la biblioteca de sesiones: crea la rutina-biblioteca si no existe y añade las
+ * sesiones que falten (por nombre). No toca las que ya existen, editadas o no.
+ */
+export async function seedSessionLibrary(db: AppDb) {
+  let [lib] = await db.select().from(routine).where(eq(routine.isLibrary, true)).limit(1);
+  if (!lib) {
+    const [{ m }] = await db.select({ m: max(routine.sortOrder) }).from(routine);
+    [lib] = await db
+      .insert(routine)
+      .values({
+        name: LIBRARY_ROUTINE_NAME,
+        notes: 'Variantes A, B y C de cada tipo de sesión. Empiézalas con «Cambiar», o duplícalas y edítalas.',
+        isActive: false,
+        isLibrary: true,
+        sortOrder: (m ?? -1) + 1,
+      })
+      .returning();
+  }
+  const days = await db.select({ name: routineDay.name }).from(routineDay).where(eq(routineDay.routineId, lib.id));
+  const have = new Set(days.map((d) => d.name));
+  const known = new Set((await db.select({ id: exercise.id }).from(exercise)).map((x) => x.id));
+  let order = days.length;
+  for (const sess of SESSION_LIBRARY) {
+    const name = librarySessionName(sess);
+    if (have.has(name)) continue;
+    const [d] = await db
+      .insert(routineDay)
+      .values({ routineId: lib.id, name, sortOrder: order++, category: sess.category })
+      .returning({ id: routineDay.id });
+    const rows = sess.exercises
+      .filter((x) => known.has(x.exerciseId))
+      .map((x, j) => ({ routineDayId: d.id, exerciseId: x.exerciseId, sortOrder: j, sets: x.sets, repMin: x.repMin, repMax: x.repMax, warmupSets: x.warmupSets ?? 0 }));
+    if (rows.length) await db.insert(routineExercise).values(rows);
+  }
+}
+
 /** Idempotente: se ejecuta en cada arranque tras las migraciones. */
 export async function runSeed(db: AppDb) {
   await db.insert(profile).values({ id: 1 }).onConflictDoNothing();
@@ -108,6 +146,12 @@ export async function runSeed(db: AppDb) {
   if (!(await getMeta(db, 'default_routine_seeded'))) {
     await seedDefaultRoutine(db);
     await setMeta(db, 'default_routine_seeded', '1');
+  }
+
+  // Biblioteca de sesiones (variantes A/B/C), como rutina inactiva y editable.
+  if (Number((await getMeta(db, 'session_library_version')) ?? 0) < SESSION_LIBRARY_VERSION) {
+    await seedSessionLibrary(db);
+    await setMeta(db, 'session_library_version', String(SESSION_LIBRARY_VERSION));
   }
 
   // Alimentos básicos (lista local) para el diario de comidas.

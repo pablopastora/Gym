@@ -34,7 +34,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "allowBackup": true
     },
     "web": {
       "favicon": "./assets/images/favicon.png"
@@ -77,7 +78,8 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
-      ]
+      ],
+      "./plugins/withAutoBackup"
     ],
     "experiments": {
       "typedRoutes": true,

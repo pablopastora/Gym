@@ -70,6 +70,9 @@ export const profile = sqliteTable('profile', {
   tdeeAdjustKcal: real('tdee_adjust_kcal').notNull().default(0),
   /** Preferencias de dieta para el recomendador (vegetariano, sin lactosa…). */
   dietFlags: text('diet_flags', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** Recordatorio semanal para exportar la copia (1 = lunes … 7 = domingo; null = desactivado). */
+  backupReminderWeekday: integer('backup_reminder_weekday'),
+  backupReminderHour: integer('backup_reminder_hour').notNull().default(20),
   updatedAt: integer('updated_at'),
 });
 

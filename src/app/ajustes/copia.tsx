@@ -1,5 +1,15 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
+
+import { db } from '@/db/client';
+import { ANDROID_BACKUP_HELP, exportReminderText } from '@/domain/backupSafety';
+import { WEEKDAY_NAMES } from '@/domain/weekPlan';
+import { useAsyncQuery, useProfile } from '@/hooks/useDb';
+import { getMeta, META } from '@/repositories/meta';
+import { updateProfile } from '@/repositories/profile';
+import { syncBackupReminder } from '@/services/backupSafety';
+import { ensureNotificationPermission } from '@/services/notifications';
 
 import { formatDateLong, toISODate } from '@/domain/dates';
 import {
@@ -11,10 +21,18 @@ import {
   restoreAutoBackup,
 } from '@/services/backup';
 import { showAlert } from '@/ui/alert';
-import { Banner, BigButton, Card, ListRow, SectionTitle, Screen, Txt } from '@/ui/components';
+import { Banner, BigButton, Card, Chip, ListRow, Row, SectionTitle, Screen, Txt } from '@/ui/components';
 import { colors, radius, space } from '@/ui/theme';
 
+const HOURS = [9, 13, 18, 20, 22];
+
 export default function Copia() {
+  const { exportar } = useLocalSearchParams<{ exportar?: string }>();
+  const p = useProfile();
+  const { data: meta } = useAsyncQuery('backup-meta', async () => ({
+    lastExportAt: Number((await getMeta(db, META.lastExportAt)) ?? 0) || null,
+    restoredAt: Number((await getMeta(db, META.restoredAt)) ?? 0) || null,
+  }));
   const [busy, setBusy] = useState<string | null>(null);
   const [autos, setAutos] = useState(() => (Platform.OS === 'web' ? [] : listAutoBackups()));
 
@@ -69,8 +87,24 @@ export default function Copia() {
         ordenador. Si cambias de móvil o reinstalas la app, la restauras aquí.
       </Txt>
 
+      {exportar ? (
+        <Card style={{ borderColor: colors.accent, borderWidth: 1 }}>
+          <Txt variant="label" color={colors.accentText}>
+            Copia semanal
+          </Txt>
+          <Txt>{exportReminderText(meta?.lastExportAt ?? null)}</Txt>
+          <Txt variant="small" color={colors.textDim}>
+            Pulsa el botón y, en el menú de compartir, elige «Drive» (Guardar en Drive).
+          </Txt>
+          <BigButton title="Exportar copia completa (ZIP)" icon="google-drive" loading={busy === 'zip'} disabled={!!busy} onPress={() => run('zip', () => exportBackup(true))} />
+        </Card>
+      ) : null}
+
       <SectionTitle>Exportar</SectionTitle>
       <Card>
+        <Txt variant="small" color={colors.textDim}>
+          {exportReminderText(meta?.lastExportAt ?? null)}
+        </Txt>
         <BigButton title="Copia completa con fotos (ZIP)" icon="folder-zip-outline" loading={busy === 'zip'} disabled={!!busy} onPress={() => run('zip', () => exportBackup(true))} />
         <BigButton title="Solo datos (JSON)" icon="code-json" kind="secondary" loading={busy === 'json'} disabled={!!busy} onPress={() => run('json', () => exportBackup(false))} />
         <BigButton title="Exportar a CSV (Excel)" icon="file-delimited-outline" kind="secondary" loading={busy === 'csv'} disabled={!!busy} onPress={() => run('csv', exportCsv)} />
@@ -78,6 +112,65 @@ export default function Copia() {
           El CSV usa «;» como separador y coma decimal (Excel y Google Sheets en español). Incluye series, entrenos, peso,
           medidas y cardio. Sirve para analizar tus datos, no para restaurarlos.
         </Txt>
+      </Card>
+
+      <SectionTitle>Recordatorio semanal</SectionTitle>
+      <Card>
+        <Txt variant="small" color={colors.textDim}>
+          Una notificación a la semana para exportar la copia completa y guardarla en Google Drive.
+        </Txt>
+        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+          <Chip
+            label="Desactivado"
+            active={p?.backupReminderWeekday == null}
+            onPress={async () => {
+              await updateProfile(db, { backupReminderWeekday: null });
+              await syncBackupReminder({ backupReminderWeekday: null, backupReminderHour: p?.backupReminderHour ?? 20 });
+            }}
+          />
+          {WEEKDAY_NAMES.map((name, i) => (
+            <Chip
+              key={name}
+              label={name.slice(0, 3)}
+              active={p?.backupReminderWeekday === i + 1}
+              onPress={async () => {
+                await ensureNotificationPermission();
+                await updateProfile(db, { backupReminderWeekday: i + 1 });
+                await syncBackupReminder({ backupReminderWeekday: i + 1, backupReminderHour: p?.backupReminderHour ?? 20 });
+              }}
+            />
+          ))}
+        </Row>
+        {p?.backupReminderWeekday != null ? (
+          <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+            {HOURS.map((h) => (
+              <Chip
+                key={h}
+                label={`${h}:00`}
+                active={p.backupReminderHour === h}
+                onPress={async () => {
+                  await updateProfile(db, { backupReminderHour: h });
+                  await syncBackupReminder({ backupReminderWeekday: p.backupReminderWeekday, backupReminderHour: h });
+                }}
+              />
+            ))}
+          </Row>
+        ) : null}
+      </Card>
+
+      <SectionTitle>Copia automática de Android</SectionTitle>
+      <Card>
+        <Txt variant="bodyBold">Activada para los datos de la app</Txt>
+        <Txt variant="small" color={colors.textDim}>
+          {ANDROID_BACKUP_HELP}
+        </Txt>
+        {meta?.restoredAt ? (
+          <Banner kind="ok">{`Restauración verificada: el ${formatDateLong(toISODate(new Date(meta.restoredAt)))} la app arrancó con los datos de la copia de Android.`}</Banner>
+        ) : (
+          <Txt variant="caption" color={colors.textFaint}>
+            Cuando reinstales la app o cambies de móvil, aquí verás si los datos se han restaurado desde la copia de Android.
+          </Txt>
+        )}
       </Card>
 
       <SectionTitle>Importar</SectionTitle>

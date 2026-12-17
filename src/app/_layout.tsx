@@ -1,15 +1,18 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { useFonts } from 'expo-font';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { DarkTheme, router, ThemeProvider, type Href } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
 import { db, initDb } from '@/db/client';
 import migrationBundle from '@/db/migrations';
+import { profile } from '@/db/schema';
 import { runSeed } from '@/db/seed';
+import { checkAndroidRestore, checkpointDb, syncBackupReminder } from '@/services/backupSafety';
 import { setupMediaCache } from '@/services/mediaCache';
 import { setupNotifications } from '@/services/notifications';
 import { Txt } from '@/ui/components';
@@ -80,6 +83,33 @@ function MigratedApp() {
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  // Seguridad de datos: restauración desde la copia de Android, recordatorio de copia y
+  // checkpoint de la base de datos al pasar a segundo plano (la copia de Android lo necesita).
+  useEffect(() => {
+    if (!ready) return;
+    checkAndroidRestore().catch(() => {});
+    db.select()
+      .from(profile)
+      .then(([p]) => p && syncBackupReminder(p))
+      .catch(() => {});
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') checkpointDb();
+    });
+    return () => sub.remove();
+  }, [ready]);
+
+  // Notificaciones con enlace (recordatorio de copia): abrir la pantalla correspondiente.
+  useEffect(() => {
+    if (!ready || Platform.OS === 'web') return;
+    const open = (r: Notifications.NotificationResponse | null) => {
+      const url = r?.notification.request.content.data?.url;
+      if (typeof url === 'string') router.push(url as Href);
+    };
+    Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
   }, [ready]);
 
   const error = migrationError ?? seedError;

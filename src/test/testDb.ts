@@ -10,13 +10,19 @@ import { fullSchema, type AppDb } from '@/db/types';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
 
-export function createTestDb() {
-  const raw = new DatabaseSync(':memory:');
+/**
+ * `file`: abrir un archivo existente (p. ej. una copia restaurada) sin volver a aplicar
+ * las migraciones; por defecto, base de datos nueva en memoria.
+ */
+export function createTestDb(file?: string) {
+  const raw = new DatabaseSync(file ?? ':memory:');
   raw.exec('PRAGMA foreign_keys = ON;');
-  for (const entry of journal.entries) {
-    const key = `m${String(entry.idx).padStart(4, '0')}`;
-    for (const stmt of migrations[key].split('--> statement-breakpoint')) {
-      if (stmt.trim()) raw.exec(stmt);
+  if (!file) {
+    for (const entry of journal.entries) {
+      const key = `m${String(entry.idx).padStart(4, '0')}`;
+      for (const stmt of migrations[key].split('--> statement-breakpoint')) {
+        if (stmt.trim()) raw.exec(stmt);
+      }
     }
   }
   const db = drizzle(

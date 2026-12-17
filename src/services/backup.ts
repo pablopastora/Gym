@@ -20,6 +20,7 @@ import {
 } from '@/domain/backup';
 import { exportAll, importAll, nutritionCsv, SCHEMA_VERSION, setsForCsv } from '@/repositories/backup';
 
+import { markExported } from './backupSafety';
 import { syncReminders } from './reminders';
 
 const PHOTO_DIRS = ['progress-photos', 'exercise-photos'] as const;
@@ -45,6 +46,7 @@ export async function exportBackup(withPhotos: boolean) {
   if (!withPhotos) {
     const f = writeFile(new File(Paths.cache, backupFileName('json')), json);
     await share(f, 'application/json', 'Guardar copia de seguridad');
+    await markExported();
     return;
   }
   const entries: Zippable = { 'backup.json': [strToU8(json), { level: 6 }] };
@@ -57,6 +59,7 @@ export async function exportBackup(withPhotos: boolean) {
   }
   const f = writeFile(new File(Paths.cache, backupFileName('zip')), zipSync(entries));
   await share(f, 'application/zip', 'Guardar copia de seguridad');
+  await markExported();
 }
 
 /** ZIP con CSV (separador «;», coma decimal) para abrir en Excel o Google Sheets. */

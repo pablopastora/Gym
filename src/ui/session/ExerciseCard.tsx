@@ -24,6 +24,7 @@ import {
 
 import { ActionSheet, type SheetAction } from '../ActionSheet';
 import { Icon, IconButton, Row, Txt } from '../components';
+import { ExerciseMuscleFigure } from '../MuscleFigure';
 import { PlateSheet } from '../PlateSheet';
 import { colors, fonts, radius, space } from '../theme';
 
@@ -68,6 +69,7 @@ export function ExerciseCard({
   const [menu, setMenu] = useState(false);
   const [setMenuFor, setSetMenuFor] = useState<number | null>(null);
   const [editingNotes, setEditingNotes] = useState(false);
+  const [showMuscles, setShowMuscles] = useState(false);
   const [notes, setNotes] = useState(we.notes ?? '');
   const [plates, setPlates] = useState(false);
 
@@ -163,6 +165,12 @@ export function ExerciseCard({
             </Txt>
           ) : null}
         </Pressable>
+        <IconButton
+          name="human"
+          label={showMuscles ? 'Ocultar músculos' : 'Ver músculos'}
+          color={showMuscles ? colors.accentText : colors.textDim}
+          onPress={() => setShowMuscles(!showMuscles)}
+        />
         {we.planNote ? (
           <IconButton
             name="help-circle-outline"
@@ -173,6 +181,8 @@ export function ExerciseCard({
         ) : null}
         <IconButton name="dots-vertical" label="Opciones del ejercicio" onPress={() => setMenu(true)} />
       </View>
+
+      {showMuscles ? <ExerciseMuscleFigure primary={we.exercise.primaryMuscles} secondary={we.exercise.secondaryMuscles} scale={0.5} /> : null}
 
       <ProgressionBadge we={we} onDrop={() => applyWeightDrop(db, we.id)} onSubstitute={() => onSubstitute(we.id)} />
 

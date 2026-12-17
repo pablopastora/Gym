@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { exerciseImageUrl, youtubeSearchUrl } from '@/data/library';
+import { ExerciseMuscleFigure } from '@/ui/MuscleFigure';
 import { CATEGORY_LABELS, equipmentLabel, KIND_LABELS, muscleLabel } from '@/data/labels';
 import { db } from '@/db/client';
 import { exercise } from '@/db/schema';
@@ -143,6 +144,7 @@ export default function EjercicioDetalle() {
       />
 
       <Card>
+        <ExerciseMuscleFigure primary={ex.primaryMuscles} secondary={ex.secondaryMuscles} />
         <Txt variant="label" color={colors.textDim}>
           Músculos principales
         </Txt>

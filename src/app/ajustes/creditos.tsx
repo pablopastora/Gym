@@ -23,6 +23,12 @@ const SOURCES = [
     use: 'Solo se abre una búsqueda «<ejercicio> técnica»; no se descarga ni se incrusta nada.',
   },
   {
+    name: 'react-native-body-highlighter',
+    url: 'https://github.com/HichamELBSI/react-native-body-highlighter',
+    license: 'MIT (© ELABBASSI Hicham)',
+    use: 'Figura del cuerpo de frente y espalda (SVG) del mapa muscular de cada ejercicio y del mapa semanal.',
+  },
+  {
     name: 'USDA FoodData Central · SR28',
     url: 'https://fdc.nal.usda.gov',
     license: 'Dominio público (Gobierno de EE. UU.)',

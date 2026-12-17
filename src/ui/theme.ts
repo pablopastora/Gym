@@ -60,6 +60,10 @@ export const chart = {
   label: colors.textDim,
   record: colors.accentText,
   recordStroke: colors.text,
+  /** Figura del cuerpo: músculo sin marcar, secundario (suave) y principal (fuerte). */
+  bodyBase: '#2A2A2A',
+  bodySecondary: 'rgba(255, 77, 69, 0.45)',
+  bodyPrimary: colors.accent,
 } as const;
 
 /** Fuentes que se cargan al arrancar (layout raíz). */

@@ -6,10 +6,19 @@ import { fmtNum } from '@/domain/format';
 import type { MuscleCell } from '@/domain/muscleMap';
 import { useAsyncQuery } from '@/hooks/useDb';
 import { useToday } from '@/hooks/useToday';
-import { muscleMapSince } from '@/repositories/progress';
+import { bodyWeek, muscleMapSince } from '@/repositories/progress';
+import type { WeekLevel } from '@/domain/bodyMap';
 
-import { Card, Row, Txt } from './components';
-import { colors, radius, space } from './theme';
+import { Banner, Card, Row, Txt } from './components';
+import { BodyFigure, Legend } from './MuscleFigure';
+import { chart, colors, radius, space } from './theme';
+
+const FIGURE_COLOR: Record<WeekLevel, string | null> = {
+  nada: null,
+  bajo: chart.bodySecondary,
+  medio: colors.accentPressed,
+  objetivo: chart.bodyPrimary,
+};
 
 const LEVEL_BG: Record<MuscleCell['level'], string> = {
   nada: colors.surface2,
@@ -22,6 +31,7 @@ const LEVEL_BG: Record<MuscleCell['level'], string> = {
 export function MuscleMapCard() {
   const today = useToday();
   const { data } = useAsyncQuery(`muscle-map-${today}`, () => muscleMapSince(db, startOfWeek(today)));
+  const { data: body } = useAsyncQuery(`body-week-${today}`, () => bodyWeek(db, today));
   if (!data) return null;
   return (
     <Card>
@@ -33,6 +43,37 @@ export function MuscleMapCard() {
           series / objetivo
         </Txt>
       </Row>
+      {body ? (
+        <>
+          <BodyFigure parts={body.week.flatMap((w) => (FIGURE_COLOR[w.level] ? [{ slug: w.slug, color: FIGURE_COLOR[w.level]! }] : []))} scale={0.55} />
+          <Legend
+            items={[
+              { color: chart.bodySecondary, label: '< 50 %' },
+              { color: colors.accentPressed, label: '50-99 %' },
+              { color: chart.bodyPrimary, label: 'Objetivo' },
+              { color: chart.bodyBase, label: 'Sin series' },
+            ]}
+          />
+          {body.neglected.length ? (
+            <Banner kind="info">
+              {`Descuidados: ${body.neglected
+                .slice(0, 5)
+                .map((n) => `${n.label} (${n.days == null ? 'sin registros' : `${n.days} días`})`)
+                .join(', ')}. Prioriza una sesión que los trabaje.`}
+            </Banner>
+          ) : (
+            <Txt variant="caption" color={colors.textFaint}>
+              Ningún músculo descuidado: todo trabajado en los últimos 7 días.
+            </Txt>
+          )}
+          <Txt variant="caption" color={colors.textFaint}>
+            {body.week
+              .filter((w) => w.sets > 0)
+              .map((w) => `${w.label} ${fmtNum(w.sets, 1)}/${w.target}`)
+              .join(' · ') || 'Sin series esta semana.'}
+          </Txt>
+        </>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {data.map((c) => (
           <View

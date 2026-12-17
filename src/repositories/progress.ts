@@ -4,9 +4,11 @@ import { exercise, profile, workout, workoutExercise, workoutSet, type Profile }
 import { weeklyMuscleMap } from '@/domain/muscleMap';
 import { mesoWeek } from '@/domain/setPlan';
 import type { AppDb } from '@/db/types';
-import { addDays, diffDays } from '@/domain/dates';
+import { addDays, diffDays, startOfWeek } from '@/domain/dates';
 import { deloadStatus, stallCount, type HistSession, type ProgressionConfig } from '@/domain/progression';
 import { computeRecords, sessionBests, type RecSession } from '@/domain/records';
+import { neglectedSlugs, weeklySlugSets } from '@/domain/bodyMap';
+import { trainedMusclesSince } from './sessions';
 
 /** Historial cronológico de series de trabajo completadas de un ejercicio (sin descargas). */
 export async function getExerciseHistory(
@@ -227,4 +229,18 @@ export async function muscleMapSince(db: AppDb, from: string) {
     .innerJoin(exercise, eq(exercise.id, workoutExercise.exerciseId))
     .where(and(gte(workout.date, from), eq(workoutSet.completed, true), ne(workoutSet.setType, 'calentamiento')));
   return weeklyMuscleMap(rows.map((r) => ({ primaryMuscles: r.primary, secondaryMuscles: r.secondary, sets: 1 })));
+}
+
+/** Mapa del cuerpo de la semana: series por zona y zonas descuidadas (7+ días sin trabajarlas). */
+export async function bodyWeek(db: AppDb, today: string) {
+  const rows = await db
+    .select({ primary: exercise.primaryMuscles, secondary: exercise.secondaryMuscles })
+    .from(workoutSet)
+    .innerJoin(workoutExercise, eq(workoutExercise.id, workoutSet.workoutExerciseId))
+    .innerJoin(workout, eq(workout.id, workoutExercise.workoutId))
+    .innerJoin(exercise, eq(exercise.id, workoutExercise.exerciseId))
+    .where(and(gte(workout.date, startOfWeek(today)), eq(workoutSet.completed, true), ne(workoutSet.setType, 'calentamiento')));
+  const week = weeklySlugSets(rows.map((r) => ({ primaryMuscles: r.primary, secondaryMuscles: r.secondary, sets: 1 })));
+  const history = await trainedMusclesSince(db, addDays(today, -60));
+  return { week, neglected: neglectedSlugs(week, history, today) };
 }

@@ -242,6 +242,7 @@ export default function Sesion() {
               isLast={i === w.exercises.length - 1}
               onToggleSet={onToggleSet}
               onSubstitute={onSubstitute}
+              onReplace={(weId, exerciseId) => substituteWorkoutExercise(db, weId, exerciseId, profile)}
               bar={{ barKg: profile.barKg, plates: profile.availablePlates }}
             />
           ))}

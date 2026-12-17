@@ -1,7 +1,8 @@
 import { count, eq } from 'drizzle-orm';
 
-import { exercise, routineExercise, workoutExercise, type ExerciseKind, type ExerciseRole } from '@/db/schema';
+import { exercise, routineExercise, workoutExercise, workoutSet, type ExerciseKind, type ExerciseRole } from '@/db/schema';
 import type { AppDb } from '@/db/types';
+import { equivalentExercises } from '@/domain/equivalents';
 import { classifyRegion } from '@/domain/exerciseClassify';
 
 export interface CustomExerciseInput {
@@ -88,4 +89,20 @@ export async function setFavorite(db: AppDb, id: string, isFavorite: boolean) {
 /** Rol del ejercicio para el plan automático (null = automático). */
 export async function setExerciseRole(db: AppDb, id: string, role: ExerciseRole | null) {
   await db.update(exercise).set({ roleOverride: role }).where(eq(exercise.id, id));
+}
+
+/** Equivalentes para «Máquina ocupada» de un ejercicio de la sesión. */
+export async function equivalentsForWorkoutExercise(db: AppDb, weId: number, limit = 6) {
+  const [we] = await db.select().from(workoutExercise).where(eq(workoutExercise.id, weId));
+  if (!we) return [];
+  const all = await db.select().from(exercise);
+  const current = all.find((e) => e.id === we.exerciseId);
+  if (!current) return [];
+  const inWorkout = await db.select({ id: workoutExercise.exerciseId }).from(workoutExercise).where(eq(workoutExercise.workoutId, we.workoutId));
+  const used = await db
+    .selectDistinct({ id: workoutExercise.exerciseId })
+    .from(workoutExercise)
+    .innerJoin(workoutSet, eq(workoutSet.workoutExerciseId, workoutExercise.id))
+    .where(eq(workoutSet.completed, true));
+  return equivalentExercises(current, all, { usedIds: new Set(used.map((u) => u.id)), excludeIds: new Set(inWorkout.map((r) => r.id)), limit });
 }

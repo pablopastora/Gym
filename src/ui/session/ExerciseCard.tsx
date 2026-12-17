@@ -25,6 +25,7 @@ import {
 import { ActionSheet, type SheetAction } from '../ActionSheet';
 import { Icon, IconButton, Row, Txt } from '../components';
 import { ExerciseMuscleFigure } from '../MuscleFigure';
+import { equivalentsForWorkoutExercise } from '@/repositories/exercises';
 import { PlateSheet } from '../PlateSheet';
 import { colors, fonts, radius, space } from '../theme';
 
@@ -51,6 +52,7 @@ export function ExerciseCard({
   isLast,
   onToggleSet,
   onSubstitute,
+  onReplace,
   bar,
 }: {
   we: WE;
@@ -63,6 +65,8 @@ export function ExerciseCard({
   isLast: boolean;
   onToggleSet: (we: WE, setId: number, wasCompleted: boolean, v: SetValues) => void;
   onSubstitute: (weId: number) => void;
+  /** «Máquina ocupada»: cambia directamente por el ejercicio equivalente elegido. */
+  onReplace?: (weId: number, exerciseId: string) => void;
   /** Barra y discos del perfil (calculadora de discos). */
   bar?: { barKg: number; plates: number[] | null };
 }) {
@@ -70,6 +74,9 @@ export function ExerciseCard({
   const [setMenuFor, setSetMenuFor] = useState<number | null>(null);
   const [editingNotes, setEditingNotes] = useState(false);
   const [showMuscles, setShowMuscles] = useState(false);
+  const [busy, setBusy] = useState<Awaited<ReturnType<typeof equivalentsForWorkoutExercise>> | null>(null);
+  const openBusy = async () => setBusy(await equivalentsForWorkoutExercise(db, we.id));
+  const canReplace = !!onReplace && !we.sets.some((x) => x.completed);
   const [notes, setNotes] = useState(we.notes ?? '');
   const [plates, setPlates] = useState(false);
 
@@ -103,6 +110,7 @@ export function ExerciseCard({
   });
 
   const exerciseActions: SheetAction[] = [
+    ...(onReplace ? [{ label: 'Máquina ocupada: cambiar por equivalente', icon: 'account-clock-outline' as const, onPress: openBusy }] : []),
     { label: 'Ver ficha y técnica', icon: 'information-outline', onPress: () => router.push({ pathname: '/ejercicio/[id]', params: { id: we.exerciseId } }) },
     { label: we.notes ? 'Editar nota' : 'Añadir nota', icon: 'note-edit-outline', onPress: () => setEditingNotes(true) },
     { label: 'Sustituir ejercicio', icon: 'swap-horizontal', onPress: () => onSubstitute(we.id) },
@@ -191,6 +199,14 @@ export function ExerciseCard({
         <Txt variant="small" color={colors.textDim} style={{ flex: 1 }} numberOfLines={2}>
           {last ? `Última vez: ${formatSets(last.sets)}` : 'Primera vez con este ejercicio'}
         </Txt>
+        {canReplace ? (
+          <Pressable onPress={openBusy} hitSlop={8} accessibilityRole="button" accessibilityLabel="Máquina ocupada" style={styles.busyBtn}>
+            <Icon name="account-clock-outline" size={16} color={colors.accentText} />
+            <Txt variant="smallBold" color={colors.accentText}>
+              Ocupada
+            </Txt>
+          </Pressable>
+        ) : null}
       </View>
 
       {editingNotes ? (
@@ -263,6 +279,19 @@ export function ExerciseCard({
       </Pressable>
 
       <ActionSheet visible={menu} title={we.exercise.nameEs} actions={exerciseActions} onClose={() => setMenu(false)} />
+      <ActionSheet
+        visible={busy != null}
+        title={busy?.length ? `Máquina ocupada · equivalentes a ${we.exercise.nameEs}` : 'No hay equivalentes claros: usa «Sustituir ejercicio»'}
+        actions={[
+          ...(busy ?? []).map((e) => ({
+            label: `${e.exercise.nameEs} — ${e.reason}`,
+            icon: 'swap-horizontal' as const,
+            onPress: () => onReplace?.(we.id, e.exercise.id),
+          })),
+          { label: 'Elegir otro de la biblioteca…', icon: 'magnify' as const, onPress: () => onSubstitute(we.id) },
+        ]}
+        onClose={() => setBusy(null)}
+      />
       {bar ? <PlateSheet visible={plates} initialKg={nextKg} barKg={bar.barKg} plates={bar.plates} onClose={() => setPlates(false)} /> : null}
       <ActionSheet
         visible={setMenuFor != null}
@@ -342,6 +371,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingLeft: space.sm },
   last: { flexDirection: 'row', gap: space.xs, alignItems: 'center', paddingHorizontal: space.sm },
+  busyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: space.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   note: {
     flexDirection: 'row',
     gap: space.sm,

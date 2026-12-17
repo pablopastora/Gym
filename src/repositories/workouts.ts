@@ -171,7 +171,15 @@ async function insertPrepared(db: AppDb, p: Prepared, sets: (PlannedSet & { targ
     .values({ ...p.values, role: p.role, planNote })
     .returning({ id: workoutExercise.id });
   await db.insert(workoutSet).values(
-    sets.map((s, i) => ({ workoutExerciseId: we.id, sortOrder: i, setType: s.setType, weightKg: s.weightKg, reps: s.reps, targetRir: s.targetRir ?? null })),
+    // Sin historial, las repes salen con el mínimo del rango: así la serie se marca de un toque.
+    sets.map((s, i) => ({
+      workoutExerciseId: we.id,
+      sortOrder: i,
+      setType: s.setType,
+      weightKg: s.weightKg,
+      reps: s.reps ?? (s.setType === 'calentamiento' ? null : p.values.repMin),
+      targetRir: s.targetRir ?? null,
+    })),
   );
   return we.id;
 }
@@ -337,7 +345,7 @@ export async function substituteWorkoutExercise(db: AppDb, weId: number, newExer
     const src = last?.sets.length ? last.sets[Math.min(i, last.sets.length - 1)] : null;
     await db
       .update(workoutSet)
-      .set({ weightKg: src?.weightKg ?? null, reps: src?.reps ?? null })
+      .set({ weightKg: src?.weightKg ?? null, reps: src?.reps ?? we.repMin })
       .where(eq(workoutSet.id, s.id));
   }
 }

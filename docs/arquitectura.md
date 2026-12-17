@@ -176,6 +176,39 @@
 - Módulo nativo nuevo: `expo-camera` (escáner). Funciona en Expo Go; el APK hay que recompilarlo.
 - Permiso Android: `CAMERA`, que se pide solo al abrir el escáner. `RECORD_AUDIO` sigue bloqueado.
 
+## Ronda 5: rutinas, descanso nativo, mapa muscular, máquina ocupada, copias y correr
+
+- **Rutinas** (`src/domain/sessionPicker.ts`, `src/repositories/sessions.ts`, `src/data/sessionLibrary.ts`):
+  - **Cola por ciclos**: `routineQueue` sustituye a «siguiente tras el último hecho». En cada vuelta se hacen todos los días; si haces otra sesión, la que tocaba queda pendiente. Las sesiones de la biblioteca o de otras rutinas no mueven la cola.
+  - **Biblioteca**: 24 sesiones (8 tipos × A/B/C) en una rutina inactiva (`routine.is_library`), editable y duplicable. `routine_day.category` sirve para filtrar.
+  - **Sugerencias**: puntúa cada sesión por los días sin entrenar de sus grupos musculares (media ponderada por series, con tope de 14 días) y penaliza los grupos entrenados hace menos de 2 días.
+  - **Migración 0010**.
+- **Temporizador de descanso nativo** (`modules/rest-timer`, módulo local de Expo en Kotlin):
+  - **Notificación fija**: `Notification.Builder` con `setUsesChronometer` y `setChronometerCountDown`, y acciones −15 s/+15 s/Saltar vía `BroadcastReceiver`, así que funcionan con la app cerrada.
+  - **Alarma**: `setAlarmClock` (exacta, sin retrasos en Doze). Al terminar publica una alerta en un canal de importancia alta con sonido de alarma (`USAGE_ALARM`), vibración y `fullScreenIntent`.
+  - **Android 16**: pide la promoción (Live Update) y `ProgressStyle` por reflexión.
+  - **Estado**: se guarda en SharedPreferences. JS lo lee al volver a la app y escucha `onChange`. En Expo Go sigue el temporizador anterior (expo-notifications).
+  - **Permisos nuevos**: `USE_FULL_SCREEN_INTENT` y `POST_PROMOTED_NOTIFICATIONS`.
+  - **Compilación**: el Kotlin del motor y del receptor se compila contra el framework de Android 16 (android-all de Robolectric). El puente `RestTimerModule` sigue los patrones de los módulos de Expo instalados.
+- **Mapa muscular** (`src/domain/bodyMap.ts`, `src/ui/MuscleFigure.tsx`):
+  - **Figura**: react-native-body-highlighter (MIT), dibujada en SVG con react-native-svg.
+  - **Zonas**: cada músculo de free-exercise-db se asigna a una zona; principal en rojo fuerte, secundario en suave.
+  - **Semanal**: series por zona frente a su objetivo.
+  - **Descuidados**: menos de la mitad del objetivo y 7 o más días sin trabajarlos como principal.
+- **Máquina ocupada** (`src/domain/equivalents.ts`):
+  - **Puntuación**: músculos principales compartidos, mismo tipo de ejercicio, otro equipamiento, ya hecho antes, con ficha en español o favorito.
+  - **Series**: al cambiar salen con la última vez del ejercicio nuevo; sin historial, con las repeticiones mínimas del rango.
+- **Copia automática de Android** (`plugins/withAutoBackup.js`):
+  - **Contenido**: `files/SQLite`, bases de datos y preferencias; sin fotos, por el límite de 25 MB.
+  - **Consistencia**: checkpoint del WAL al pasar a segundo plano.
+  - **Detección de restauración**: un marcador fuera de la copia frente al `install_id` guardado en la base de datos.
+  - **Recordatorio semanal de exportar**: `profile.backup_reminder_*`, migración 0011.
+- **Plan de correr** (`src/domain/runPlan.ts`, `src/stores/runTimer.ts`):
+  - **Plan**: 10 semanas × 3 sesiones, cada una con 5 min de calentamiento y 5 de vuelta a la calma.
+  - **Temporizador**: guarda la hora de inicio y las pausas, avisa en primer plano con vibración y programa una notificación por tramo para cuando el móvil está bloqueado.
+  - **Registro**: cada sesión se guarda como cardio «Correr» con `run_plan_key`, y los días previstos aparecen en el calendario.
+  - **Migración 0012**.
+
 ---
 
 # Propuesta original (fase 0)

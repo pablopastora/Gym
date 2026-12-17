@@ -19,6 +19,7 @@ import { colors, radius, space } from '@/ui/theme';
 import { showAlert } from '@/ui/alert';
 import { MoveDaySheet } from '@/ui/MoveDaySheet';
 import { PlanDayCard } from '@/ui/PlanDayCard';
+import { RunPlanCard } from '@/ui/RunPlanCard';
 import { startSession } from '@/ui/sessionStart';
 
 export default function Entrenar() {
@@ -87,6 +88,8 @@ export default function Entrenar() {
         <BigButton title="Entreno libre" icon="plus" kind="ghost" style={{ flex: 1 }} disabled={!!active} onPress={() => start('libre')} />
         <BigButton title="Cardio" icon="run" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/cardio/nuevo')} />
       </Row>
+
+      <RunPlanCard />
 
       <SectionTitle>Historial</SectionTitle>
       {history?.length ? (

@@ -19,6 +19,8 @@ export interface CardioInput {
   intensity?: CardioIntensity | null;
   notes?: string | null;
   workoutId?: number | null;
+  /** Sesión del plan de correr («S3-2»). */
+  runPlanKey?: string | null;
 }
 
 function values(input: CardioInput) {
@@ -32,6 +34,7 @@ function values(input: CardioInput) {
     inclinePct: input.inclinePct ?? null,
     intensity: input.intensity ?? null,
     notes: input.notes?.trim() || null,
+    runPlanKey: input.runPlanKey ?? null,
   };
 }
 

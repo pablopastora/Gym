@@ -85,6 +85,13 @@
       "when": 1797503270221,
       "tag": "0011_copia_semanal",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797503494919,
+      "tag": "0012_plan_correr",
+      "breakpoints": true
     }
   ]
 }

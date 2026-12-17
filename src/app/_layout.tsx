@@ -136,6 +136,8 @@ function MigratedApp() {
         <Stack.Screen name="rutina/cambios" options={{ title: 'Historial de cambios' }} />
         <Stack.Screen name="selector-ejercicio" options={{ title: 'Elegir ejercicio', presentation: 'modal' }} />
         <Stack.Screen name="cardio/nuevo" options={{ title: 'Registrar cardio' }} />
+        <Stack.Screen name="correr/index" options={{ title: 'Plan de correr' }} />
+        <Stack.Screen name="correr/sesion" options={{ title: 'Correr', gestureEnabled: false }} />
         <Stack.Screen name="calendario" options={{ title: 'Calendario' }} />
         <Stack.Screen name="comida/anadir" options={{ title: 'Añadir alimento' }} />
         <Stack.Screen name="comida/cantidad" options={{ title: 'Cantidad' }} />

@@ -90,3 +90,21 @@ export async function cancelScheduled(id: string | null | undefined) {
     // ya disparada o inexistente
   }
 }
+
+/**
+ * Aviso puntual con sonido y vibración (canal del descanso). En primer plano no se
+ * muestra (lo da la pantalla); en segundo plano o bloqueado, sí.
+ */
+export async function scheduleAlertAt(at: number, title: string, body: string): Promise<string | null> {
+  if (at <= Date.now()) return null;
+  try {
+    const perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted) return null;
+    return await Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { kind: REST_KIND }, sound: 'default', priority: AndroidNotificationPriority.MAX, vibrate: [0, 500, 250, 500] },
+      trigger: { type: SchedulableTriggerInputTypes.DATE, date: at, channelId: REST_CHANNEL },
+    });
+  } catch {
+    return null;
+  }
+}

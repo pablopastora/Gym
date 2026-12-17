@@ -8,6 +8,9 @@ import { db } from '@/db/client';
 import { cardioSession, diaryEntry, workout } from '@/db/schema';
 import { dayOfMonth, monthGrid, monthTitle, shiftMonth, WEEKDAYS_SHORT } from '@/domain/calendar';
 import { formatDateLong, toISODate } from '@/domain/dates';
+import { weekdayOf } from '@/domain/weekPlan';
+import { useAsyncQuery } from '@/hooks/useDb';
+import { runPlanStatus } from '@/repositories/runPlan';
 import { fmtDuration, fmtNum } from '@/domain/format';
 import { BigButton, Card, IconButton, ListRow, Row, Screen, Stat, Txt } from '@/ui/components';
 import { colors, radius, space } from '@/ui/theme';
@@ -27,6 +30,9 @@ export default function Calendario() {
   const { data: intake } = useLiveQuery(
     db.select({ date: diaryEntry.date, kcal: sql<number>`sum(${diaryEntry.kcal})` }).from(diaryEntry).groupBy(diaryEntry.date),
   );
+  const { data: run } = useAsyncQuery(`calendar-run-${today}`, () => runPlanStatus(db, today));
+  const plannedRun = (d: string) => !!run?.active && d >= today && run.days.includes(weekdayOf(d)) && !byDateHasRun(d);
+  const byDateHasRun = (d: string) => (cardio ?? []).some((c) => c.date === d && c.runPlanKey);
   const intakeByDate = useMemo(() => new Map((intake ?? []).map((r) => [r.date, r.kcal])), [intake]);
 
   const byDate = useMemo(() => {
@@ -93,6 +99,7 @@ export default function Calendario() {
                   <View style={{ flexDirection: 'row', gap: 3 }}>
                     <View style={[styles.dot, { backgroundColor: info?.cardio.length ? colors.warning : 'transparent' }]} />
                     <View style={[styles.dot, { backgroundColor: intakeByDate.has(d) ? colors.success : 'transparent' }]} />
+                    {plannedRun(d) ? <View style={[styles.dot, { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.warning }]} /> : null}
                   </View>
                 </Pressable>
               );
@@ -104,6 +111,7 @@ export default function Calendario() {
           <Legend color={colors.accent} label="Descarga" outline />
           <Legend color={colors.warning} label="Cardio" dot />
           <Legend color={colors.success} label="Comidas" dot />
+          {run?.active ? <Legend color={colors.warning} label="Correr (plan)" dot outline /> : null}
         </Row>
       </Card>
 
@@ -116,6 +124,14 @@ export default function Calendario() {
       </Card>
 
       <Txt variant="h3">{formatDateLong(selected)}</Txt>
+      {plannedRun(selected) ? (
+        <ListRow
+          icon="run"
+          title={`Toca correr · semana ${run!.state.week}`}
+          subtitle={selected === run!.nextDates[0] ? `Sesión ${run!.state.session} del plan` : 'Plan de correr'}
+          onPress={() => router.push('/correr')}
+        />
+      ) : null}
       {selIntake != null ? (
         <ListRow icon="food-apple-outline" title={`Comidas · ${fmtNum(selIntake, 0)} kcal`} subtitle="Registradas en el diario" onPress={() => router.push('/nutricion')} />
       ) : null}
@@ -148,7 +164,7 @@ function Legend({ color, label, outline, dot }: { color: string; label: string; 
       <View
         style={
           dot
-            ? { width: 6, height: 6, borderRadius: 3, backgroundColor: color }
+            ? { width: 6, height: 6, borderRadius: 3, backgroundColor: outline ? 'transparent' : color, borderWidth: outline ? 1 : 0, borderColor: color }
             : { width: 14, height: 14, borderRadius: 7, backgroundColor: outline ? 'transparent' : color, borderWidth: outline ? 2 : 0, borderColor: color }
         }
       />

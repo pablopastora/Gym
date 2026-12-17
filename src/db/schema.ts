@@ -73,6 +73,11 @@ export const profile = sqliteTable('profile', {
   /** Recordatorio semanal para exportar la copia (1 = lunes … 7 = domingo; null = desactivado). */
   backupReminderWeekday: integer('backup_reminder_weekday'),
   backupReminderHour: integer('backup_reminder_hour').notNull().default(20),
+  /** Plan de correr desde cero: activo, semana (1-10), sesión (1-3) y días (1 = lunes … 7). */
+  runPlanActive: integer('run_plan_active', { mode: 'boolean' }).notNull().default(false),
+  runPlanWeek: integer('run_plan_week').notNull().default(1),
+  runPlanSession: integer('run_plan_session').notNull().default(1),
+  runPlanDays: text('run_plan_days', { mode: 'json' }).$type<number[]>(),
   updatedAt: integer('updated_at'),
 });
 
@@ -355,6 +360,8 @@ export const cardioSession = sqliteTable(
     met: real('met'),
     /** Método del cálculo: ecuaciones ACSM o MET. null = calculado con la versión antigua. */
     kcalMethod: text('kcal_method', { enum: ['acsm', 'met'] }),
+    /** Sesión del plan de correr («S3-2» = semana 3, sesión 2), si viene de ahí. */
+    runPlanKey: text('run_plan_key'),
     workoutId: integer('workout_id').references(() => workout.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },

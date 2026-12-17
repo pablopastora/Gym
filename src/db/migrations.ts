@@ -74,6 +74,12 @@ export const journal = {
       "when": 1797503270221,
       "tag": "0011_copia_semanal",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "when": 1797503494919,
+      "tag": "0012_plan_correr",
+      "breakpoints": true
     }
   ]
 };
@@ -90,7 +96,8 @@ export const migrations: Record<string, string> = {
   "m0008": "CREATE TABLE `diary_entry` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`date` text NOT NULL,\n\t`meal` text NOT NULL,\n\t`food_id` integer,\n\t`name` text NOT NULL,\n\t`quantity` real,\n\t`unit` text,\n\t`grams` real,\n\t`kcal` real NOT NULL,\n\t`protein` real DEFAULT 0 NOT NULL,\n\t`carbs` real DEFAULT 0 NOT NULL,\n\t`fat` real DEFAULT 0 NOT NULL,\n\t`fiber` real DEFAULT 0 NOT NULL,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,\n\tFOREIGN KEY (`food_id`) REFERENCES `food`(`id`) ON UPDATE no action ON DELETE set null\n);\n--> statement-breakpoint\nCREATE INDEX `diary_date_idx` ON `diary_entry` (`date`);--> statement-breakpoint\nCREATE TABLE `food` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`base_key` text,\n\t`barcode` text,\n\t`source` text NOT NULL,\n\t`name` text NOT NULL,\n\t`brand` text,\n\t`category` text DEFAULT 'otros' NOT NULL,\n\t`tags` text DEFAULT '[]' NOT NULL,\n\t`kcal` real NOT NULL,\n\t`protein` real NOT NULL,\n\t`carbs` real NOT NULL,\n\t`fat` real NOT NULL,\n\t`fiber` real,\n\t`salt` real,\n\t`unit_label` text,\n\t`unit_g` real,\n\t`serving_g` real,\n\t`servings` real,\n\t`is_favorite` integer DEFAULT false NOT NULL,\n\t`edited` integer DEFAULT false NOT NULL,\n\t`archived` integer DEFAULT false NOT NULL,\n\t`last_used_at` integer,\n\t`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,\n\t`updated_at` integer\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `food_base_key_idx` ON `food` (`base_key`);--> statement-breakpoint\nCREATE INDEX `food_barcode_idx` ON `food` (`barcode`);--> statement-breakpoint\nCREATE INDEX `food_name_idx` ON `food` (`name`);--> statement-breakpoint\nCREATE TABLE `recipe_item` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`recipe_id` integer NOT NULL,\n\t`food_id` integer NOT NULL,\n\t`grams` real NOT NULL,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\tFOREIGN KEY (`recipe_id`) REFERENCES `food`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`food_id`) REFERENCES `food`(`id`) ON UPDATE no action ON DELETE cascade\n);\n--> statement-breakpoint\nCREATE INDEX `recipe_item_recipe_idx` ON `recipe_item` (`recipe_id`);",
   "m0009": "ALTER TABLE `food` ADD `pref` text;--> statement-breakpoint\nALTER TABLE `food` ADD `in_pantry` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `profile` ADD `diet_flags` text DEFAULT '[]' NOT NULL;",
   "m0010": "ALTER TABLE `routine` ADD `is_library` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `routine_day` ADD `category` text;",
-  "m0011": "ALTER TABLE `profile` ADD `backup_reminder_weekday` integer;--> statement-breakpoint\nALTER TABLE `profile` ADD `backup_reminder_hour` integer DEFAULT 20 NOT NULL;"
+  "m0011": "ALTER TABLE `profile` ADD `backup_reminder_weekday` integer;--> statement-breakpoint\nALTER TABLE `profile` ADD `backup_reminder_hour` integer DEFAULT 20 NOT NULL;",
+  "m0012": "ALTER TABLE `cardio_session` ADD `run_plan_key` text;--> statement-breakpoint\nALTER TABLE `profile` ADD `run_plan_active` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `profile` ADD `run_plan_week` integer DEFAULT 1 NOT NULL;--> statement-breakpoint\nALTER TABLE `profile` ADD `run_plan_session` integer DEFAULT 1 NOT NULL;--> statement-breakpoint\nALTER TABLE `profile` ADD `run_plan_days` text;"
 };
 
 const bundle = { journal, migrations };

@@ -23,6 +23,7 @@ import { WeeklySuggestions } from '@/ui/WeeklySuggestions';
 import { DeloadCard } from '@/ui/DeloadCard';
 import { QuickWeight } from '@/ui/QuickWeight';
 import { RestoreNotice } from '@/ui/RestoreNotice';
+import { RunPlanCard } from '@/ui/RunPlanCard';
 import { TodayActivity } from '@/ui/TodayActivity';
 import { AdjustmentCard, EnergyCard } from '@/ui/EnergyCard';
 import { WeeklySummary } from '@/ui/WeeklySummary';
@@ -139,6 +140,7 @@ export default function Inicio() {
         </Card>
       )}
 
+      <RunPlanCard onlyRunDay />
       <TodayActivity today={todayIso} />
       <EnergyCard today={todayIso} />
       <AdjustmentCard />

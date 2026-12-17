@@ -19,6 +19,12 @@ App Android personal (un solo usuario, sin cuentas) para registrar entrenamiento
 - **Calculadora de discos**, **mover un día** con un toque, **mapa muscular semanal**, **compartir el entreno como texto** y **superseries**.
 - **Cardio** con kcal por ecuaciones ACSM (caminar/correr con velocidad y pendiente) o MET por tipo e intensidad; cuenta en el día, la semana y Progreso.
 - **Nutrición**: gasto diario (basal Mifflin-St Jeor + actividad + entrenos y cardio netos), objetivo calórico con suelo de seguridad, macros, ajuste adaptativo con aceptar/rechazar, diario de comidas (búsqueda, escáner, recientes, favoritos, alimentos y recetas propios, kcal rápidas), 248 alimentos básicos y Open Food Facts, y recomendador «¿Qué como?» con tus preferencias. Son estimaciones, no consejo médico.
+- **Sesión que toca y «Cambiar»**: biblioteca de sesiones A/B/C (pecho+tríceps, espalda+bíceps, pierna, hombro+abdominales, empuje, tracción, brazos, full body), selector con filtros, duración y última vez, sugerencias por músculos descansados; la que tocaba queda pendiente.
+- **Temporizador de descanso nativo** (APK): notificación fija con cuenta atrás, −15 s/+15 s/Saltar, alarma exacta con sonido y vibración y Live Updates en Android 16; comprobación de permisos y batería en Ajustes.
+- **Mapa muscular** con figura de frente y espalda en cada ejercicio y mapa semanal con músculos descuidados.
+- **Máquina ocupada**: cambia por un equivalente con un toque; series rellenadas para marcarlas de un toque.
+- **Copia automática de Android** (Google Drive) de los datos y recordatorio semanal para exportar el ZIP.
+- **Plan de correr desde cero**: 10 semanas, 3 días, temporizador de intervalos con avisos, repetir semana y días en el calendario.
 - **Plan de series automático** según el rol del ejercicio (básico, accesorio, aislamiento): calentamientos, serie top + descarga, fallo/dropset limitados, RIR objetivo por semana de un mesociclo de 4 semanas y un «?» que explica cada serie. Se puede desactivar en Ajustes.
 
 ## Estado por fases
@@ -36,6 +42,12 @@ App Android personal (un solo usuario, sin cuentas) para registrar entrenamiento
 | B | Gasto energético diario, objetivo calórico, macros y ajuste adaptativo | ✅ |
 | C | Diario de comidas, alimentos básicos, Open Food Facts, escáner, recetas | ✅ |
 | D | Recomendador de comidas y preferencias | ✅ |
+| R1 | Rutinas: sesión que toca, Cambiar, biblioteca A/B/C, selector | ✅ |
+| R2 | Temporizador de descanso nativo (módulo `modules/rest-timer`) | ✅ |
+| R3 | Mapa muscular con figura del cuerpo | ✅ |
+| R4 | Máquina ocupada y series de un toque | ✅ |
+| R5 | Copia automática de Android y recordatorio de copia | ✅ |
+| R6 | Plan de correr desde cero | ✅ |
 
 ## Requisitos
 
@@ -107,7 +119,9 @@ src/repositories/   acceso a datos
 src/hooks/          hooks de datos reactivos
 src/ui/             theme.ts (único archivo de tema), componentes, sesión activa (session/)
 src/services/       notificaciones (fin de descanso), Open Food Facts, copias
-src/stores/         estado global: temporizador de descanso, selector de ejercicios
+src/stores/         estado global: temporizador de descanso, intervalos de correr, selector de ejercicios
+modules/rest-timer/ módulo nativo local (Kotlin): notificación de descanso, acciones y alarma exacta
+plugins/            withAutoBackup.js (copia automática de Android)
 drizzle/            SQL de migraciones generado por drizzle-kit
 scripts/            build-migrations.mjs, import-free-exercise-db.mjs, build-foods.mjs (+ foods/base-foods.txt)
 ```
@@ -130,6 +144,7 @@ scripts/            build-migrations.mjs, import-free-exercise-db.mjs, build-foo
 
 - **free-exercise-db** ([yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db)), Unlicense (dominio público): datos base e imágenes de los ejercicios. Las imágenes se descargan al verlas y se guardan en caché en disco.
 - **Textos en español** (nombres, instrucciones, notas de técnica y errores comunes): propios.
+- **react-native-body-highlighter** (MIT, © ELABBASSI Hicham): figura del cuerpo del mapa muscular.
 - **Alimentos básicos**: valores de USDA National Nutrient Database for Standard Reference, Release 28 (dominio público); nombres, unidades y raciones propios. No se ha usado BEDCA: no era accesible desde el entorno de desarrollo y sus condiciones no permiten claramente redistribuir los datos.
 - **Open Food Facts** (ODbL): productos y códigos de barras, consultados desde el móvil solo al buscar o escanear, con un User-Agent propio; lo elegido se guarda en local.
 - **YouTube:** solo enlaces de búsqueda; no se descarga ni se incrusta nada.
